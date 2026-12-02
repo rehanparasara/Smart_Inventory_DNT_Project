@@ -1,0 +1,105 @@
+@model Product
+@{
+    ViewData["Title"] = Model.ProductId == 0 ? "New Product" : "Edit Product";
+    ViewData["ActivePage"] = "Products";
+    var isEdit = Model.ProductId > 0;
+    var openingStock = (int?)(ViewBag.OpeningStock ?? 0) ?? 0;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-box me-2 text-primary"></i>@(isEdit ? $"Edit Product #{Model.ProductId}" : "Create Product")
+            </div>
+            <div class="card-body">
+                <form asp-action="Upsert" method="post">
+                    <input type="hidden" asp-for="ProductId" />
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="SKU" class="form-label">SKU Code <span class="text-danger">*</span></label>
+                            <input asp-for="SKU" class="form-control text-uppercase" placeholder="e.g. PGB-001" />
+                            <span asp-validation-for="SKU" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label asp-for="Name" class="form-label">Product Name <span class="text-danger">*</span></label>
+                            <input asp-for="Name" class="form-control" placeholder="e.g. Parle-G Biscuit 800g" />
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="CategoryId" class="form-label">Category <span class="text-danger">*</span></label>
+                            <select asp-for="CategoryId" class="form-select" asp-items="@(new SelectList(ViewBag.CategoryOptions, "Value", "Text", Model.CategoryId))">
+                                <option value="">-- select category --</option>
+                            </select>
+                            <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="SupplierId" class="form-label">Supplier</label>
+                            <select asp-for="SupplierId" class="form-select" asp-items="@(new SelectList(ViewBag.SupplierOptions, "Value", "Text", Model.SupplierId))">
+                                <option value="">-- none --</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label asp-for="CostPrice" class="form-label">Cost Price <span class="text-danger">*</span></label>
+                            <input asp-for="CostPrice" type="number" step="0.01" min="0" class="form-control" />
+                            <span asp-validation-for="CostPrice" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label asp-for="SellingPrice" class="form-label">Selling Price <span class="text-danger">*</span></label>
+                            <input asp-for="SellingPrice" type="number" step="0.01" min="0" class="form-control" />
+                            <span asp-validation-for="SellingPrice" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label asp-for="GSTPercentage" class="form-label">GST Rate</label>
+                            <select asp-for="GSTPercentage" class="form-select" asp-items="@(new SelectList(ViewBag.GstOptions, "Value", "Text", Model.GSTPercentage))"></select>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label asp-for="Unit" class="form-label">Unit</label>
+                            <select asp-for="Unit" class="form-select">
+                                @foreach (var u in new[] { "Pcs", "Kg", "Gram", "Litre", "ml", "Pack", "Box", "Dozen" })
+                                {
+                                    <option value="@u" selected="@(Model.Unit == u)">@u</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="ReorderLevel" class="form-label">Reorder Level</label>
+                            <input asp-for="ReorderLevel" type="number" min="0" class="form-control" />
+                            <span asp-validation-for="ReorderLevel" class="text-danger small"></span>
+                        </div>
+                        @if (!isEdit)
+                        {
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="openingStock">Opening Stock</label>
+                                <input type="number" min="0" max="100000" name="openingStock" id="openingStock" value="@openingStock" class="form-control" />
+                                <span class="text-muted small">Logged as an audited 'IN' stock transaction.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="StockQty" class="form-label">Current Stock</label>
+                                <input asp-for="StockQty" class="form-control" disabled value="@Model.StockQty" />
+                                <span class="text-muted small">Change stock via <a asp-controller="Stock" asp-action="Index">Stock Entry</a> for audit trail.</span>
+                            </div>
+                        }
+                        <div class="col-md-4 mb-3 d-flex align-items-end">
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" role="switch" />
+                                <label asp-for="IsActive" class="form-check-label">Active (sellable)</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Product</button>
+                        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

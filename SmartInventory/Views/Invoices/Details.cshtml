@@ -1,0 +1,141 @@
+@model Invoice
+@{
+    ViewData["Title"] = "Invoice " + Model.InvoiceNo;
+    ViewData["ActivePage"] = "Invoices";
+    var shopName = SD.App("ShopName", "Smart Bazaar Retail Store");
+    var shopAddress = SD.App("ShopAddress", "");
+    var shopPhone = SD.App("ShopPhone", "");
+    var shopGstin = SD.App("ShopGSTIN", "");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h3 class="fw-bold mb-0"><i class="bi bi-receipt-cutoff me-2 text-primary"></i>Invoice @Model.InvoiceNo</h3>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        <a class="btn btn-outline-secondary" asp-controller="Invoices" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    </div>
+</div>
+
+<div class="card shadow-sm invoice-sheet" id="invoiceSheet">
+    <div class="card-body p-4 p-lg-5">
+        @* ---------- Header ---------- *@
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 pb-3 border-bottom">
+            <div>
+                <h2 class="fw-bold mb-1">@shopName</h2>
+                <div class="text-muted small">@shopAddress</div>
+                <div class="text-muted small">Phone: @shopPhone</div>
+                <div class="text-muted small">GSTIN: <strong>@shopGstin</strong></div>
+            </div>
+            <div class="text-end">
+                <h4 class="text-uppercase text-primary fw-bold mb-1">Tax Invoice</h4>
+                <div class="fw-semibold">Invoice No: @Model.InvoiceNo</div>
+                <div class="small text-muted">Date: @Model.InvoiceDate.ToString("dd MMM yyyy, hh:mm tt")</div>
+                <div class="small text-muted">Billed by: @Model.BilledByName</div>
+            </div>
+        </div>
+
+        @* ---------- Parties ---------- *@
+        <div class="row pt-3 pb-2">
+            <div class="col-6">
+                <div class="text-uppercase text-muted small fw-semibold mb-1">Billed To</div>
+                @if (Model.CustomerId is not null)
+                {
+                    <div class="fw-semibold">@Model.CustomerName</div>
+                    <div class="small text-muted">@Model.CustomerPhone</div>
+                }
+                else
+                {
+                    <div class="fw-semibold">Walk-in Customer</div>
+                }
+            </div>
+            <div class="col-6 text-end">
+                <div class="text-uppercase text-muted small fw-semibold mb-1">Payment</div>
+                <div class="fw-semibold">@Model.PaymentMode</div>
+                @if (Model.LoyaltyPointsEarned > 0 || Model.LoyaltyPointsRedeemed > 0)
+                {
+                    <div class="small text-muted">
+                        @if (Model.LoyaltyPointsRedeemed > 0)
+                        {
+                            <span>Redeemed: @Model.LoyaltyPointsRedeemed pts &nbsp;</span>
+                        }
+                        @if (Model.LoyaltyPointsEarned > 0)
+                        {
+                            <span>Earned: @Model.LoyaltyPointsEarned pts</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* ---------- Items ---------- *@
+        <table class="table table-bordered invoice-table">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:5%">#</th>
+                    <th>Item</th>
+                    <th class="text-center" style="width:10%">Qty</th>
+                    <th class="text-end" style="width:14%">Rate</th>
+                    <th class="text-center" style="width:10%">GST%</th>
+                    <th class="text-end" style="width:15%">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Items.Count; i++)
+                {
+                    var item = Model.Items[i];
+                    <tr>
+                        <td>@(i + 1)</td>
+                        <td>
+                            <div class="fw-semibold">@item.ProductName</div>
+                            <div class="small text-muted">SKU: @item.SKU</div>
+                        </td>
+                        <td class="text-center">@item.Quantity</td>
+                        <td class="text-end">&#8377; @item.UnitPrice.ToString("N2")</td>
+                        <td class="text-center">@item.GSTPercentage.ToString("0.#")%</td>
+                        <td class="text-end">&#8377; @item.LineTotal.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @* ---------- Totals ---------- *@
+        <div class="row justify-content-end">
+            <div class="col-md-5">
+                <table class="table table-sm totals-table">
+                    <tbody>
+                        <tr><td>Sub Total</td><td class="text-end">&#8377; @Model.SubTotal.ToString("N2")</td></tr>
+                        <tr><td>Discount</td><td class="text-end">&minus; &#8377; @Model.DiscountAmount.ToString("N2")</td></tr>
+                        <tr><td>Taxable Value</td><td class="text-end">&#8377; @Model.TaxableAmount.ToString("N2")</td></tr>
+                        <tr><td>CGST</td><td class="text-end">&#8377; @Model.CGSTAmount.ToString("N2")</td></tr>
+                        <tr><td>SGST</td><td class="text-end">&#8377; @Model.SGSTAmount.ToString("N2")</td></tr>
+                        <tr class="table-primary fw-bold fs-5">
+                            <td>Grand Total</td><td class="text-end">&#8377; @Model.GrandTotal.ToString("N2")</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Notes))
+        {
+            <div class="small text-muted mb-4"><strong>Notes:</strong> @Model.Notes</div>
+        }
+
+        <div class="d-flex justify-content-between pt-4 mt-5 border-top small text-muted">
+            <div>
+                <div class="signature-line"></div>
+                Customer's Signature
+            </div>
+            <div class="text-center align-self-end">
+                Software: Smart Inventory &amp; Billing System (ASP.NET Core MVC + ADO.NET)
+            </div>
+            <div>
+                <div class="signature-line"></div>
+                For @shopName
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+}

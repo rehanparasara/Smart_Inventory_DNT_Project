@@ -1,0 +1,224 @@
+@model BillingViewModel
+@{
+    ViewData["Title"] = "Billing";
+    ViewData["ActivePage"] = "Billing";
+}
+
+<div class="row g-3">
+    @* ================= LEFT: product picker ================= *@
+    <div class="col-lg-7">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-upc-scan me-2 text-primary"></i>SKU Quick Add</div>
+            <div class="card-body py-3">
+                <form asp-action="AddBySku" method="post" class="row g-2">
+                    <div class="col">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-upc"></i></span>
+                            <input type="text" name="sku" class="form-control" placeholder="Type or scan SKU then press Enter, e.g. PGB-001" autofocus />
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg me-1"></i>Add</button>
+                    </div>
+                </form>
+                <span class="text-muted small">Works with a USB barcode scanner — the scanner types the SKU and sends Enter automatically.</span>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-grid me-2 text-primary"></i>All Products</span>
+                <span class="badge bg-secondary">@Model.QuickProducts.Count items</span>
+            </div>
+            <div class="card-body p-0" style="max-height: 480px; overflow-y: auto;">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>SKU</th><th>Product</th><th class="text-end">Price</th>
+                            <th class="text-center">GST</th><th class="text-center">Stock</th><th class="text-end">Add</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.QuickProducts)
+                        {
+                            <tr>
+                                <td><code>@p.SKU</code></td>
+                                <td class="fw-semibold">@p.Name</td>
+                                <td class="text-end">&#8377; @p.SellingPrice.ToString("N2")</td>
+                                <td class="text-center">@p.GSTPercentage.ToString("0.#")%</td>
+                                <td class="text-center"><span class="badge @(p.IsLowStock ? "bg-warning text-dark" : "bg-success")">@p.StockQty</span></td>
+                                <td class="text-end">
+                                    @if (p.StockQty > 0)
+                                    {
+                                        <form asp-action="AddItem" method="post" class="d-flex justify-content-end gap-1">
+                                            <input type="hidden" name="productId" value="@p.ProductId" />
+                                            <input type="number" name="quantity" value="1" min="1" max="@p.StockQty" class="form-control form-control-sm qty-input" />
+                                            <button class="btn btn-sm btn-outline-primary" type="submit"><i class="bi bi-plus-lg"></i></button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Out</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @* ================= RIGHT: cart + checkout ================= *@
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-cart4 me-2 text-primary"></i>Current Bill</span>
+                @if (Model.Items.Count > 0)
+                {
+                    <form asp-action="ClearCart" method="post" class="d-inline">
+                        <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-x-circle me-1"></i>Clear</button>
+                    </form>
+                }
+            </div>
+            <div class="card-body p-0">
+                @if (Model.Items.Count == 0)
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-cart-x display-4"></i>
+                        <p class="mt-2 mb-0">The bill is empty. Scan a SKU or add products from the list.</p>
+                    </div>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Item</th><th class="text-center">Qty</th><th class="text-end">Rate</th><th class="text-end">Total</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@item.Name</div>
+                                        <div class="small text-muted"><code>@item.SKU</code> &middot; GST @item.GSTPercentage.ToString("0.#")%</div>
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <form asp-action="UpdateQty" method="post">
+                                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                                <input type="hidden" name="delta" value="-1" />
+                                                <button class="btn btn-sm btn-outline-secondary" type="submit">−</button>
+                                            </form>
+                                            <span class="px-1 fw-semibold">@item.Quantity</span>
+                                            <form asp-action="UpdateQty" method="post">
+                                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                                <input type="hidden" name="delta" value="1" />
+                                                <button class="btn btn-sm btn-outline-secondary" type="submit">+</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                    <td class="text-end">@item.UnitPrice.ToString("N2")</td>
+                                    <td class="text-end fw-semibold">&#8377; @item.LineTotal.ToString("N2")</td>
+                                    <td>
+                                        <form asp-action="RemoveItem" method="post">
+                                            <input type="hidden" name="productId" value="@item.ProductId" />
+                                            <button class="btn btn-sm btn-link text-danger p-0" type="submit" title="Remove"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+            @if (Model.Items.Count > 0)
+            {
+                <div class="card-footer bg-light">
+                    <div class="d-flex justify-content-between small"><span>Sub Total</span><span>&#8377; @Model.SubTotal.ToString("N2")</span></div>
+                    <div class="d-flex justify-content-between small text-danger"><span>Discount</span><span>&minus; &#8377; @Model.DiscountApplied.ToString("N2")</span></div>
+                    <div class="d-flex justify-content-between small"><span>Taxable Value</span><span>&#8377; @Model.TaxableAmount.ToString("N2")</span></div>
+                    <div class="d-flex justify-content-between small"><span>CGST</span><span>+ &#8377; @Model.CGSTAmount.ToString("N2")</span></div>
+                    <div class="d-flex justify-content-between small"><span>SGST</span><span>+ &#8377; @Model.SGSTAmount.ToString("N2")</span></div>
+                    <hr class="my-2" />
+                    <div class="d-flex justify-content-between fs-5 fw-bold"><span>Grand Total</span><span>&#8377; @Model.GrandTotal.ToString("N2")</span></div>
+                </div>
+            }
+        </div>
+
+        @if (Model.Items.Count > 0)
+        {
+            <div class="card shadow-sm">
+                <div class="card-header bg-white fw-semibold"><i class="bi bi-credit-card me-2 text-primary"></i>Checkout</div>
+                <div class="card-body">
+                    <form asp-action="Checkout" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Customer</label>
+                            <select asp-for="CustomerId" class="form-select" id="customerSelect" asp-items="Model.CustomerOptions">
+                                <option value="">Walk-in customer (no loyalty)</option>
+                            </select>
+                            <div class="form-text" id="loyaltyInfo">Registered customers earn @SD.App("PointsPerHundredRupees", 1) point(s) per &#8377;100 spent.</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Discount (₹)</label>
+                                <input asp-for="DiscountAmount" type="number" step="0.01" min="0" max="@Model.SubTotal" class="form-control" value="0" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Redeem Points</label>
+                                <input asp-for="PointsToRedeem" type="number" min="0" class="form-control" value="0" id="redeemInput" />
+                                <div class="form-text">Available: <strong id="availPoints">0</strong> pts (max 20% of bill)</div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Payment Mode</label>
+                                <select asp-for="PaymentMode" class="form-select">
+                                    @foreach (var m in SD.PaymentModes)
+                                    {
+                                        <option value="@m" selected="@(m == "Cash")">@m</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Notes</label>
+                                <input asp-for="Notes" class="form-control" placeholder="optional" />
+                            </div>
+                        </div>
+                        <button class="btn btn-success btn-lg w-100 fw-bold" type="submit">
+                            <i class="bi bi-check2-circle me-2"></i>Complete Sale &amp; Print Invoice
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var customers = @Html.Raw(ViewBag.CustomersJson);
+            var select = document.getElementById('customerSelect');
+            var info = document.getElementById('loyaltyInfo');
+            var avail = document.getElementById('availPoints');
+            var redeem = document.getElementById('redeemInput');
+            if (!select) return;
+
+            function render() {
+                var id = parseInt(select.value, 10);
+                var customer = customers.find(function (c) { return c.id === id; });
+                if (customer) {
+                    info.textContent = customer.name + ' has ' + customer.points + ' loyalty point(s). 1 point = ₹1.';
+                    avail.textContent = customer.points;
+                } else {
+                    info.textContent = 'Registered customers earn @SD.App("PointsPerHundredRupees", 1) point(s) per ₹100 spent.';
+                    avail.textContent = '0';
+                    redeem.value = 0;
+                }
+            }
+            select.addEventListener('change', render);
+            render();
+        })();
+    </script>
+}

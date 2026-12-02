@@ -1,0 +1,16 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# .NET build artifacts
+bin/
+obj/
+out/
+publish/
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo

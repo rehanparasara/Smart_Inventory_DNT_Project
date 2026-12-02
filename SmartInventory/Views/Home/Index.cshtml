@@ -1,0 +1,221 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActivePage"] = "Home";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Dashboard</h3>
+        <span class="text-muted">Live snapshot of sales, stock and alerts</span>
+    </div>
+    <a class="btn btn-primary fw-semibold" asp-controller="Billing" asp-action="Index">
+        <i class="bi bi-plus-circle me-1"></i>New Bill
+    </a>
+</div>
+
+@if (Model.LowStockCount > 0)
+{
+    <div class="alert alert-warning d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-4"></i>
+        <div>
+            <strong>@Model.LowStockCount product(s)</strong> are at or below their reorder level.
+            <a asp-controller="Products" asp-action="Index" asp-route-lowStock="true" class="alert-link">Review low stock &rarr;</a>
+        </div>
+    </div>
+}
+
+@* ----- Stat cards --------------------------------------------------------- *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card shadow-sm h-100 border-0 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-label">Today's Sales</div>
+                        <div class="stat-value">&#8377; @Model.TodaySales.ToString("N2")</div>
+                        <div class="text-muted small">@Model.TodayInvoices invoice(s) today</div>
+                    </div>
+                    <i class="bi bi-currency-rupee stat-icon text-primary"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card shadow-sm h-100 border-0 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-label">This Month's Sales</div>
+                        <div class="stat-value">&#8377; @Model.MonthSales.ToString("N2")</div>
+                        <div class="text-muted small">@Model.MonthInvoices invoice(s) this month</div>
+                    </div>
+                    <i class="bi bi-calendar3 stat-icon text-success"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card shadow-sm h-100 border-0 border-start border-4 border-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-label">Products / Customers</div>
+                        <div class="stat-value">@Model.TotalProducts <span class="fs-6 text-muted">/ @Model.TotalCustomers</span></div>
+                        <div class="text-muted small">Stock value &#8377; @Model.TotalStockValue.ToString("N2")</div>
+                    </div>
+                    <i class="bi bi-boxes stat-icon text-info"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-card shadow-sm h-100 border-0 border-start border-4 @(Model.LowStockCount > 0 ? "border-danger" : "border-secondary")">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stat-label">Low Stock Alerts</div>
+                        <div class="stat-value @(Model.LowStockCount > 0 ? "text-danger" : "")">@Model.LowStockCount</div>
+                        <div class="text-muted small">items need reordering</div>
+                    </div>
+                    <i class="bi bi-exclamation-octagon stat-icon @(Model.LowStockCount > 0 ? "text-danger" : "text-secondary")"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ----- Charts -------------------------------------------------------------- *@
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-graph-up me-2 text-primary"></i>Sales — Last 7 Days</div>
+            <div class="card-body"><canvas id="salesChart" height="110"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-trophy me-2 text-warning"></i>Top 5 Products (This Month)</div>
+            <div class="card-body"><canvas id="topProductsChart" height="150"></canvas></div>
+        </div>
+    </div>
+</div>
+
+@* ----- Tables -------------------------------------------------------------- *@
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white fw-semibold"><i class="bi bi-exclamation-octagon me-2 text-danger"></i>Low Stock Items</div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Product</th><th>SKU</th><th class="text-center">Stock</th><th class="text-center">Reorder</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.LowStock.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">All products are sufficiently stocked.</td></tr>
+                        }
+                        @foreach (var p in Model.LowStock)
+                        {
+                            <tr>
+                                <td>@p.Name</td>
+                                <td><code>@p.SKU</code></td>
+                                <td class="text-center"><span class="badge bg-danger">@p.StockQty</span></td>
+                                <td class="text-center">@p.ReorderLevel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-semibold"><i class="bi bi-receipt me-2 text-primary"></i>Recent Invoices</span>
+                <a class="small" asp-controller="Invoices" asp-action="Index">View all</a>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Invoice No</th><th>Date</th><th>Customer</th><th>Billed By</th><th class="text-end">Total</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentInvoices.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">No invoices yet. Create your first bill!</td></tr>
+                        }
+                        @foreach (var inv in Model.RecentInvoices)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="fw-semibold" asp-controller="Invoices" asp-action="Details" asp-route-id="@inv.InvoiceId">@inv.InvoiceNo</a>
+                                </td>
+                                <td class="small">@inv.InvoiceDate.ToString("dd MMM yyyy HH:mm")</td>
+                                <td class="small">@(inv.CustomerName ?? "Walk-in")</td>
+                                <td class="small">@inv.BilledByName</td>
+                                <td class="text-end fw-semibold">&#8377; @inv.GrandTotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const salesLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SalesLast7Days.Select(s => s.Label)));
+        const salesValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SalesLast7Days.Select(s => s.Value)));
+        const topLabels   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopProducts.Select(t => t.Label)));
+        const topValues   = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopProducts.Select(t => t.Value)));
+
+        const axisColor = getComputedStyle(document.documentElement).getPropertyValue('--bs-secondary-color') || '#6c757d';
+
+        new Chart(document.getElementById('salesChart'), {
+            type: 'line',
+            data: {
+                labels: salesLabels,
+                datasets: [{
+                    label: 'Sales (₹)',
+                    data: salesValues,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.12)',
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { color: axisColor } },
+                    x: { ticks: { color: axisColor } }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('topProductsChart'), {
+            type: 'bar',
+            data: {
+                labels: topLabels,
+                datasets: [{
+                    label: 'Sales (₹)',
+                    data: topValues,
+                    backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#6f42c1'],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { ticks: { color: axisColor } },
+                    x: { beginAtZero: true, ticks: { color: axisColor } }
+                }
+            }
+        });
+    </script>
+}

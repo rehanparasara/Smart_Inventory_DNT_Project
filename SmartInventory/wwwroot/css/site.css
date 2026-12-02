@@ -1,0 +1,128 @@
+/* ============================================================
+   Smart Inventory & Billing System — custom theme
+   Built on Bootstrap 5.3 (loaded from CDN in _Layout.cshtml)
+   ============================================================ */
+
+:root {
+    --sibs-primary: #0d6efd;
+    --sibs-dark: #0b1f3a;
+    --sibs-accent: #0dcaf0;
+    --sibs-body-bg: #f4f6fb;
+}
+
+body {
+    background-color: var(--sibs-body-bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* ----- Top bar -------------------------------------------------- */
+.app-topbar {
+    background: linear-gradient(90deg, var(--sibs-dark) 0%, #12315c 60%, #14498a 100%);
+}
+
+.brand-icon {
+    font-size: 1.4rem;
+    color: var(--sibs-accent);
+}
+
+.navbar .nav-link.active {
+    font-weight: 600;
+}
+
+/* ----- Main area ------------------------------------------------ */
+.app-main {
+    flex: 1 0 auto;
+}
+
+/* ----- Footer --------------------------------------------------- */
+.app-footer {
+    flex-shrink: 0;
+    background: #ffffff;
+    border-top: 1px solid #e8ebf1;
+    font-size: .85rem;
+    color: #6b7280;
+}
+
+/* ----- Stat cards ------------------------------------------------ */
+.stat-label {
+    text-transform: uppercase;
+    font-size: .72rem;
+    letter-spacing: .06em;
+    color: #6b7280;
+    font-weight: 600;
+}
+
+.stat-value {
+    font-size: 1.45rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.stat-icon {
+    font-size: 2.1rem;
+    opacity: .85;
+}
+
+/* ----- Login ------------------------------------------------------ */
+.login-card {
+    border-radius: 1rem;
+}
+
+.login-logo {
+    font-size: 2.8rem;
+    color: var(--sibs-primary);
+}
+
+/* ----- Invoice sheet ---------------------------------------------- */
+.invoice-sheet .invoice-table td,
+.invoice-sheet .invoice-table th {
+    vertical-align: middle;
+}
+
+.invoice-sheet .totals-table td {
+    border: none;
+    padding: .15rem .5rem;
+}
+
+.signature-line {
+    border-top: 1px dashed #9ca3af;
+    width: 160px;
+    margin-bottom: .35rem;
+}
+
+/* ----- Table niceties --------------------------------------------- */
+.table > thead.table-light th {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #4b5563;
+}
+
+.qty-input {
+    width: 64px;
+}
+
+/* ----- Print: only the invoice sheet ------------------------------ */
+@media print {
+    .app-topbar,
+    .app-footer,
+    .no-print {
+        display: none !important;
+    }
+
+    body {
+        background: #fff;
+    }
+
+    .app-main {
+        padding: 0 !important;
+    }
+
+    .invoice-sheet {
+        border: none !important;
+        box-shadow: none !important;
+    }
+}
